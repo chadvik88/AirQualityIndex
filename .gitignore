@@ -192,3 +192,7 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+# Large generated or hourly dumps. city_day.csv and the smaller processed tables stay in git.
+data/city_hour.csv
+data/sequence_data.csv
