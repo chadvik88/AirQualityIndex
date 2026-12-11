@@ -104,7 +104,10 @@ air-quality-diffusion/
 
 ```bash
 pip install -r requirements.txt
-```  
+python -m src.forecast --city Delhi
+```
+
+`src/forecast.py` compares a persistence forecast with a ridge regression on lagged PM2.5 for one city. The diffusion notebook is where a CUDA GPU is used, when PyTorch can see one.  
 
 ## Saved baseline results
 
