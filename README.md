@@ -28,7 +28,7 @@ This project focuses on predicting **PM2.5 concentrations** using a combination 
 - Custom Sequence Diffusion Model (DDPM)  
 - ML Benchmarking (XGBoost, RF, LSTM)  
 - Feature-Rich Lag Analysis  
-- Clean Modular Codebase  
+- Notebook pipeline, plus a small MLP denoiser in `src/diffusion_model.py`  
 
 ## Project Structure
 
@@ -39,7 +39,7 @@ air-quality-diffusion/
 ├── models/ # Saved model weights (.pth, .json, .pkl)
 ├── notebooks/ # Core notebooks (see below)
 ├── src/ # Source code
-│ └── diffusion_model.py # DDPM architecture and forward pass logic
+│ └── diffusion_model.py # MLP denoiser used by the diffusion notebook
 │
 ├── requirements.txt # Python dependencies
 └── README.md # Project documentation
@@ -62,7 +62,7 @@ air-quality-diffusion/
   - Day of week / time encodings  
 **Output:** Feature-rich dataset for ML modeling
 
-### 02_dimensionality_rduction.ipynb
+### 02_dimensionality_reduction.ipynb
 
 - Applies PCA to reduce dimensionality of multivariate feature space
 - Compresses high-dimensional sensor data into a lower-dimensional latent space for modeling
@@ -70,12 +70,11 @@ air-quality-diffusion/
 - Prepares compressed input features for use in downstream models (e.g., LSTM, XGBoost, Diffusion)
 **Output:** Reduced-dimension dataset and PCA transformation object
 
-### 03_lstm_model.ipynb
+### 03_model_training_baselines.ipynb
 
-- Prepares sequential windows for LSTM training  
-- Trains an LSTM model for PM2.5 forecasting  
-- Plots predictions and error curves  
-**Output:** RMSE, R², and predicted vs true PM2.5 plots
+- Trains linear regression, random forest, and XGBoost on the saved feature tables
+- Reads `top_features.csv`, `autoencoder_features.csv`, and `pca_features.csv`
+**Output:** `data/baseline_results.csv`
 
 ### 04_diffusion_modeling.ipynb
 
@@ -101,14 +100,36 @@ air-quality-diffusion/
 - PyTorch – Deep learning and DDPM modeling  
 - XGBoost – Gradient boosting  
 - Scikit-learn – Baseline metrics and preprocessing  
-- Pandas / NumPy / Matplotlib – Data wrangling and visualization  
+- Pandas / NumPy / Matplotlib – Data wrangling and visualization
 
-## How the Diffusion Model Works
+```bash
+pip install -r requirements.txt
+python -m src.forecast --city Delhi
+```
 
-- The DDPM is inspired by generative models like DALL·E and Stable Diffusion but adapted for 1D regression.
-- Instead of generating images, it learns to reverse noise applied to PM2.5 time series.
-- Sampling starts with Gaussian noise and refines over 100+ steps using learned denoising logic.
-- The model forecasts future values by iteratively cleaning noisy sequences.
+`src/forecast.py` compares a persistence forecast with a ridge regression on lagged PM2.5 for one city. The diffusion notebook is where a CUDA GPU is used, when PyTorch can see one.  
+
+## Saved baseline results
+
+From `data/baseline_results.csv`:
+
+| Model | RMSE | R² |
+| --- | ---: | ---: |
+| Linear Regression (Top Features) | 60.15 | -0.002 |
+| Random Forest (Top Features) | 60.59 | -0.017 |
+| XGBoost (Top Features) | 61.41 | -0.044 |
+| Random Forest (Autoencoder Features) | 56.61 | 0.113 |
+| Random Forest (PCA Features) | 35.75 | 0.646 |
+
+## Data files
+
+`data/city_day.csv` is the daily city table the first notebook reads. `data/city_hour.csv` (about 46MB) and `data/sequence_data.csv` (written by `04_diffusion_modeling.ipynb`, also about 46MB) are not in git. Regenerate `sequence_data.csv` by running that notebook. The smaller processed tables (`scaled_data.csv`, `feature_engineered_data.csv`, and the feature CSVs) are still in `data/`.
+
+## How the diffusion notebook works
+
+- `src/diffusion_model.py` is a three-layer MLP. It maps a sequence to a sequence of the same length. It does not implement the noise schedule.
+- `notebooks/04_diffusion_modeling.ipynb` trains that network and runs the reverse sampling steps.
+- Importing the module does not print or train anything.
 
 ## Future Improvements
 

@@ -1,7 +1,12 @@
+"""MLP denoiser used by notebooks/04_diffusion_modeling.ipynb.
+
+This module is the noise predictor, not a full diffusion training loop.
+The notebook owns the noise schedule and the sampling steps.
+"""
+
 import torch
 import torch.nn as nn
 
-print("diffusion_model.py is being loaded")
 
 class Simple1DDiffusionModel(nn.Module):
     def __init__(self, seq_len):
@@ -11,7 +16,7 @@ class Simple1DDiffusionModel(nn.Module):
             nn.ReLU(),
             nn.Linear(128, 128),
             nn.ReLU(),
-            nn.Linear(128, seq_len)
+            nn.Linear(128, seq_len),
         )
 
     def forward(self, x):
